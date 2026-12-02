@@ -11,18 +11,17 @@ import {
 } from "../../overlay/www/js/package-changes.js";
 
 describe("package changes core", () => {
-  it("applies rename, add and delete entries", () => {
-    const packages = ["base-files", "opkg", "busybox"];
+  it("applies rename and removal entries like owut", () => {
+    const packages = ["base-files", "opkg", "kmod-nft-nat6"];
     const changes = [
       { source: "opkg", target: "apk-mbedtls" },
-      { source: "luci-app-diag-core" },
-      { target: "busybox" },
+      { source: "kmod-nft-nat6" },
+      { source: "not-installed" },
     ];
 
     assert.deepEqual(applyPackageChanges(packages, changes), [
       "base-files",
       "apk-mbedtls",
-      "luci-app-diag-core",
     ]);
   });
 
@@ -31,6 +30,20 @@ describe("package changes core", () => {
     const changes = [{ source: "opkg", target: "apk-mbedtls" }];
 
     assert.deepEqual(applyPackageChanges(packages, changes), ["base-files"]);
+  });
+
+  it("adds mandatory target even when source is absent", () => {
+    const packages = ["base-files"];
+    const changes = [{ source: "auc", target: "owut", mandatory: true }];
+
+    assert.deepEqual(applyPackageChanges(packages, changes), ["base-files", "owut"]);
+  });
+
+  it("ignores entries without source", () => {
+    const packages = ["base-files", "busybox"];
+    const changes = [{ target: "busybox" }, { target: "owut", mandatory: true }];
+
+    assert.deepEqual(applyPackageChanges(packages, changes), ["base-files", "busybox"]);
   });
 
   it("finds matching branch by series", () => {

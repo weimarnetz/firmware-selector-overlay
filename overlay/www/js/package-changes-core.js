@@ -66,26 +66,23 @@ export function addPackage(packages, packageName) {
   return list.concat(target);
 }
 
+// Same semantics as owut/LuCI: source = old package, target = its replacement.
+// source + target: rename if source is present (mandatory: add target anyway).
+// source only: remove source. Entries without source are ignored.
 export function applyPackageChanges(packages, packageChanges) {
   let result = uniquePackages(packages);
 
   for (const change of Array.isArray(packageChanges) ? packageChanges : []) {
     const source = normalizeString(change?.source);
     const target = normalizeString(change?.target);
-
-    if (source && target) {
-      const removed = removePackage(result, source);
-      result = removed.removed ? addPackage(removed.packages, target) : removed.packages;
+    if (!source) {
       continue;
     }
 
-    if (source) {
-      result = addPackage(result, source);
-      continue;
-    }
-
-    if (target) {
-      result = removePackage(result, target).packages;
+    const removed = removePackage(result, source);
+    result = removed.packages;
+    if (target && (removed.removed || change?.mandatory === true)) {
+      result = addPackage(result, target);
     }
   }
 
