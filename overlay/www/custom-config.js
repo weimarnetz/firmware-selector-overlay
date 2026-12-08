@@ -67,4 +67,33 @@ var customConfig = {
     // { id: "standard", label: "Standard", add: [...], remove: [...] },
     // { id: "expert", label: "Expert", add: [...], remove: [...] },
   ],
+  /* Haken „Testing-Pakete“ (nur für die unter branches genannten Versionen).
+     Platzhalter in base_url ersetzt Upstream beim ASU-Request.
+     feeds: Name im Request → Verzeichnis unter base_url.
+     format: apk hängt /packages.adb an. key: öffentlicher Feed-Schlüssel
+     (apk: PEM, opkg: usign-Schlüssel ohne Kommentarzeile). */
+  testing_feeds: {
+    base_url:
+      "https://buildbot.weimarnetz.de/builds/brauhaus/packages/testing/{openwrt_branch}/{target}/{subtarget}",
+    feeds: {
+      weimarnetz_testing: "weimarnetz_packages",
+      freifunk_testing: "freifunk_packages",
+    },
+    branches: {
+      "24.10": {
+        format: "opkg",
+        package: "weimarnetz-feed-opkg-testing",
+        key: "RWRIR91gqalV7vnWiH8RjngeXUohKt0VMGPVHNYPVPX3Ala/k6tdjuWC",
+      },
+      "25.12": {
+        format: "apk",
+        package: "weimarnetz-feed-apk-testing",
+        key:
+          "-----BEGIN PUBLIC KEY-----\n" +
+          "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzZWFJBl7JU/XlRXaU4duMoqnu/L1\n" +
+          "aPZGMO349gtL2Wt3eo8fC2qcbnXV2FdcPXaySeY4RmbrlG1ehDonJfW7Jg==\n" +
+          "-----END PUBLIC KEY-----",
+      },
+    },
+  },
 };

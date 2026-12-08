@@ -55,8 +55,8 @@ export function createPackageChangesService(options) {
         return cache;
       })
       .catch(() => {
-        cache = [];
-        return cache;
+        /* Nicht cachen: beim nächsten Versions-/Gerätewechsel erneut versuchen. */
+        return [];
       })
       .finally(() => {
         inFlight = null;

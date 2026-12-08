@@ -116,4 +116,35 @@ describe("package changes service", () => {
     const result = await service.applyForVersion(["base-files"], "24.10.4");
     assert.deepEqual(result, ["base-files"]);
   });
+
+  it("retries after a failed fetch", async () => {
+    let calls = 0;
+    const service = createPackageChangesService({
+      branchesUrl: "https://example.com/branches.json",
+      fetchFn: async () => {
+        calls += 1;
+        if (calls === 1) {
+          throw new Error("network down");
+        }
+        return {
+          status: 200,
+          json: async () => [
+            {
+              name: "25.12",
+              package_changes: [
+                { source: "weimarnetz-feed-opkg", target: "weimarnetz-feed-apk" },
+              ],
+            },
+          ],
+        };
+      },
+    });
+
+    const first = await service.applyForVersion(["weimarnetz-feed-opkg"], "25.12.0");
+    assert.deepEqual(first, ["weimarnetz-feed-opkg"]);
+
+    const second = await service.applyForVersion(["weimarnetz-feed-opkg"], "25.12.0");
+    assert.deepEqual(second, ["weimarnetz-feed-apk"]);
+    assert.equal(calls, 2);
+  });
 });

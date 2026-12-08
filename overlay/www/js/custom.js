@@ -16,6 +16,13 @@ import {
   findPackageSet,
   normalizePackageList,
 } from "./package-sets-core.js";
+import {
+  applyTestingPackage,
+  findTestingBranch,
+  isTestingRequested,
+  resolveAsuRepositoryConfig,
+  wrapAsuRepositoryConfig,
+} from "./testing-feeds-core.js";
 
 export {
   communityBlockEnd,
@@ -251,6 +258,111 @@ function setupPackageSets(customConfig, packageChangesApi) {
   }
 }
 
+/**
+ * Haken „Testing-Pakete“: ergänzt die ASU-Repositories um die Testing-Feeds
+ * und das passende *-feed-*-testing-Paket. Nur sichtbar für Versionen aus
+ * testing_feeds.branches. Vor jedem Build wird erneut abgeglichen, weil
+ * Upstream und Package-Sets die Paketliste neu schreiben.
+ */
+function setupTestingFeeds(customConfig) {
+  const group = $("#testing-feeds-group");
+  const checkbox = $("#testing-feeds-checkbox");
+  const packageInput = $("#asu-packages");
+  const versionSelect = $("#versions");
+  const testingConfig = customConfig.testing_feeds;
+  const config = window.config;
+
+  if (!group || !checkbox || !packageInput || !versionSelect || !testingConfig || !config) {
+    if (group) {
+      hide(group);
+    }
+    return;
+  }
+
+  wrapAsuRepositoryConfig(config, (base) =>
+    resolveAsuRepositoryConfig(
+      base,
+      testingConfig,
+      versionSelect.value,
+      checkbox.checked
+    )
+  );
+
+  checkbox.checked = isTestingRequested(window.location?.search);
+
+  const syncConfig = () => {
+    if (findTestingBranch(testingConfig, versionSelect.value)) {
+      show(group);
+    } else {
+      hide(group);
+    }
+  };
+
+  const syncPackages = () => {
+    const nextValue = applyTestingPackage(
+      packageInput.value,
+      testingConfig,
+      versionSelect.value,
+      checkbox.checked
+    );
+    if (nextValue !== packageInput.value) {
+      packageInput.value = nextValue;
+    }
+  };
+
+  const syncAll = () => {
+    syncConfig();
+    syncPackages();
+  };
+
+  let syncTimer = null;
+  const scheduleSync = () => {
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+    }
+    /* Nach package-changes (50 ms) und Package-Sets (60 ms). */
+    syncTimer = setTimeout(() => {
+      syncTimer = null;
+      syncAll();
+    }, 100);
+  };
+
+  checkbox.addEventListener("change", syncAll);
+  versionSelect.addEventListener("change", scheduleSync);
+
+  const packageSetSelect = $("#package-set-select");
+  if (packageSetSelect) {
+    packageSetSelect.addEventListener("change", syncPackages);
+  }
+
+  const modelsInput = $("#models");
+  if (modelsInput) {
+    modelsInput.addEventListener("change", scheduleSync);
+  }
+
+  const imageVersion = $("#image-version");
+  if (imageVersion) {
+    new MutationObserver(scheduleSync).observe(imageVersion, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }
+
+  /* Capture auf document läuft vor dem Upstream-Klickhandler am Button. */
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (event.target?.closest?.("#asu-request-build")) {
+        syncAll();
+      }
+    },
+    true
+  );
+
+  syncConfig();
+}
+
 function setupPackageChanges(customConfig) {
   const config = window.config || {};
   const branchesUrl = resolveBranchesUrl(config, customConfig || {});
@@ -341,4 +453,5 @@ export function initCustomFeatures(customConfig) {
   setupCommunitySelector(effectiveConfig);
   const packageChangesApi = setupPackageChanges(effectiveConfig);
   setupPackageSets(effectiveConfig, packageChangesApi);
+  setupTestingFeeds(effectiveConfig);
 }

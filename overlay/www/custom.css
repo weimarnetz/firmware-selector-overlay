@@ -121,6 +121,21 @@ header {
   min-width: 12em;
 }
 
+#testing-feeds-group {
+  margin-top: 1em;
+}
+
+#testing-feeds-group label {
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.testing-feeds-hint {
+  color: var(--wn-text-muted);
+  font-size: 0.9em;
+  margin: 0.3em 0 0;
+}
+
 .download-link,
 .custom-link {
   background-color: var(--wn-accent);
