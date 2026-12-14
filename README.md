@@ -9,6 +9,29 @@ The upstream source remains unchanged and is pinned to a specific commit via `up
 - `scripts/build-overlay.sh`: reproducibly builds `www.tar.gz` and `www.tar.gz.sha256`
 - `tests/js/`: unit and integration tests for custom helper functions and upstream compatibility
 
+## Deployment
+
+Pushes to `main` build, test and upload `dist/www/` to `buildbot.weimarnetz.de` (served at `/builds/firmware-selector/`). The upload uses `rsync --delete-after --delay-updates`, so files that are not in the artifact are removed on the server. `overlay/www/config.js` is the site configuration and replaces the upstream one.
+
+Git is the source of truth: make all changes in this repository. Files edited directly on the server are overwritten or deleted by the next deployment.
+
+The deploy user must own the target directory and all files in it, otherwise rsync cannot replace them or set timestamps:
+
+```
+chown -R buildbot:buildbot <webroot>/firmware-selector
+```
+
+Repository secrets:
+
+- `FIRMWARE_SELECTOR_DEPLOY_KEY`: private SSH key of the deploy key
+- `FIRMWARE_SELECTOR_KNOWN_HOSTS`: output of `ssh-keyscan -p 22223 buildbot.weimarnetz.de`
+
+On the server, the key is restricted to the selector directory in `~buildbot/.ssh/authorized_keys`:
+
+```
+command="rrsync <webroot>/firmware-selector",restrict ssh-ed25519 AAAA... firmware-selector-deploy
+```
+
 ## Testing feeds
 
 `testing_feeds` in `custom-config.js` adds a "Testing-Pakete verwenden" checkbox for the OpenWrt branches listed under `branches` (currently 24.10 and 25.12). It is hidden for other versions.

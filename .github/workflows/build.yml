@@ -43,3 +43,41 @@ jobs:
           path: |
             dist/www.tar.gz
             dist/www.tar.gz.sha256
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-firmware-selector
+      cancel-in-progress: false
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: firmware-selector-www
+          path: dist
+
+      - name: Verify and unpack
+        run: |
+          cd dist
+          sha256sum -c www.tar.gz.sha256
+          mkdir www
+          tar -C www -xzf www.tar.gz
+          test -f www/custom.html
+          test -f www/config.js
+
+      # The key is restricted on the server to the selector directory via rrsync,
+      # so "/" below is that directory. See README.md, "Deployment".
+      - name: Upload to buildbot
+        env:
+          SSH_KEY: ${{ secrets.FIRMWARE_SELECTOR_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.FIRMWARE_SELECTOR_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          eval "$(ssh-agent -s)"
+          ssh-add - <<< "${SSH_KEY}"
+          rsync -rlptvz --delete-after --delay-updates \
+            -e "ssh -p 22223 -o StrictHostKeyChecking=yes" \
+            dist/www/ buildbot@buildbot.weimarnetz.de:/
