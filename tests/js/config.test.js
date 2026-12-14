@@ -7,6 +7,10 @@ import {
   resolveAsuRepositoryConfig,
   wrapAsuRepositoryConfig,
 } from "../../overlay/www/js/testing-feeds-core.js";
+import {
+  applyPackageSetDelta,
+  findPackageSet,
+} from "../../overlay/www/js/package-sets-core.js";
 
 const wwwDir = path.resolve(
   path.dirname(new URL(import.meta.url).pathname),
@@ -51,6 +55,23 @@ describe("config.js", () => {
     for (const url of Object.values(config.asu_repositories)) {
       assert.ok(url.endsWith("/packages.adb"), url);
     }
+  });
+
+  it("tauscht im OWE-Paketsatz wpad-mesh-mbedtls gegen wpad-mbedtls", () => {
+    const { config, customConfig } = loadConfigs("25.12.0");
+    const set = findPackageSet(customConfig.package_sets, "owe");
+    assert.ok(set);
+    const before = ["base-files", ...config.asu_extra_packages];
+    const after = applyPackageSetDelta(before, set).split(" ");
+    assert.ok(before.includes("wpad-mesh-mbedtls"));
+    assert.ok(!after.includes("wpad-mesh-mbedtls"));
+    assert.ok(after.includes("wpad-mbedtls"));
+    /* Genau ein wpad, keine anderen Pakete verändert. */
+    assert.deepEqual(
+      after.filter((p) => /^wpad/.test(p)),
+      ["wpad-mbedtls"]
+    );
+    assert.equal(after.length, before.length);
   });
 
   it("verträgt sich mit dem Testing-Overlay", () => {

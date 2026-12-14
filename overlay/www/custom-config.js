@@ -64,6 +64,15 @@ var customConfig = {
         "weimarnetz-basic-website",
       ],
     },
+    {
+      id: "owe",
+      label: "Standard + OWE",
+      /* OWE (Opportunistic Wireless Encryption) braucht das volle wpad;
+         wpad-mesh-mbedtls kann kein OWE. wpad-mbedtls enthält Mesh/SAE weiterhin,
+         beide Varianten schließen sich gegenseitig aus. */
+      remove: ["wpad-mesh-mbedtls"],
+      add: ["wpad-mbedtls"],
+    },
     // { id: "standard", label: "Standard", add: [...], remove: [...] },
     // { id: "expert", label: "Expert", add: [...], remove: [...] },
   ],
